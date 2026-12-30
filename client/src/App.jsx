@@ -10,32 +10,33 @@ export default function App() {
   const [watchlist, setWatchlist] = useState([]), [orders, setOrders] = useState([]), [portfolio, setPortfolio] = useState([]);
   const [watchSymbol, setWatchSymbol] = useState(''), [tradeSymbol, setTradeSymbol] = useState(''), [side, setSide] = useState('buy'), [quantity, setQuantity] = useState(''), [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('success');
   const refresh = useCallback(async () => {
     const [w, o, p] = await Promise.all([request('/watchlist'), request('/orders'), request('/portfolio')]);
     setWatchlist(w); setOrders(o); setPortfolio(p);
   }, []);
-  useEffect(() => { refresh().catch(e => setMessage(e.message)); }, [refresh]);
+  useEffect(() => { refresh().catch(e => { setMessage(e.message); setMessageType('error'); }); }, [refresh]);
   async function addSymbol(e) {
-    e.preventDefault(); setBusy(true); setMessage('');
-    try { await request('/watchlist', { method: 'POST', body: JSON.stringify({ symbol: watchSymbol }) }); setWatchSymbol(''); await refresh(); setMessage('Symbol added.'); }
-    catch (e) { setMessage(e.message); } finally { setBusy(false); }
+    e.preventDefault(); setBusy(true); setMessage(''); setMessageType('success');
+    try { await request('/watchlist', { method: 'POST', body: JSON.stringify({ symbol: watchSymbol }) }); setWatchSymbol(''); await refresh(); setMessage('Symbol added.'); setMessageType('success'); }
+    catch (e) { setMessage(e.message); setMessageType('error'); } finally { setBusy(false); }
   }
   async function removeSymbol(id) {
-    try { await request(`/watchlist/${id}`, { method: 'DELETE' }); await refresh(); }
-    catch (e) { setMessage(e.message); }
+    try { await request(`/watchlist/${id}`, { method: 'DELETE' }); await refresh(); setMessageType('success'); }
+    catch (e) { setMessage(e.message); setMessageType('error'); }
   }
   async function placeOrder(e) {
-    e.preventDefault(); setBusy(true); setMessage('');
+    e.preventDefault(); setBusy(true); setMessage(''); setMessageType('success');
     try {
       await request('/orders', { method: 'POST', body: JSON.stringify({ symbol: tradeSymbol, side, quantity: Number(quantity), price: Number(price) }) });
-      setQuantity(''); setPrice(''); await refresh(); setMessage('Simulated order recorded.');
-    } catch (e) { setMessage(e.message); } finally { setBusy(false); }
+      setQuantity(''); setPrice(''); await refresh(); setMessage('Simulated order recorded.'); setMessageType('success');
+    } catch (e) { setMessage(e.message); setMessageType('error'); } finally { setBusy(false); }
   }
   const totalValue = portfolio.reduce((sum, p) => sum + p.costBasis, 0);
   return <main className="shell">
     <header className="top"><a className="brand" href="#top"><span className="mark">T</span> TradeLite</a><span className="badge">PAPER PORTFOLIO</span></header>
     <section className="hero" id="top"><div><p className="eyebrow">YOUR PRACTICE PORTFOLIO</p><h1>Learn by keeping<br/>an eye on the market.</h1><p className="sub">Track a watchlist and record simulated trades. No real money, no brokerage connection.</p></div><aside className="summary"><span>Portfolio cost basis</span><strong>${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{portfolio.length} open positions</small></aside></section>
-    {message && <div className="notice" role="status">{message}<button onClick={() => setMessage('')} aria-label="Dismiss">×</button></div>}
+    {message && <div className={messageType === 'error' ? 'notice error' : 'notice'} role="status">{message}<button onClick={() => setMessage('')} aria-label="Dismiss">×</button></div>}
     <section className="grid">
       <article className="panel"><div className="panel-head"><div><p className="eyebrow">KEEP TRACK</p><h2>Watchlist</h2></div><span className="count">{watchlist.length} symbols</span></div>
         <form className="inline-form" onSubmit={addSymbol}><input aria-label="Ticker symbol" placeholder="e.g. NVDA" value={watchSymbol} onChange={e => setWatchSymbol(e.target.value)} maxLength="10" required/><button disabled={busy}>Add symbol</button></form>
