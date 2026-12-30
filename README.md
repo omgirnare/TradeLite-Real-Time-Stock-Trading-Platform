@@ -4,12 +4,12 @@ TradeLite is an educational portfolio tracker for practicing basic investment tr
 
 ## Features
 
-- [ ] Add, view, and remove symbols from a personal watchlist.
-- [ ] Record simulated buy and sell orders with input validation.
-- [ ] Review holdings and transaction history.
-- [ ] Persist data in MongoDB through an Express REST API.
-- [ ] Provide clear loading, empty, success, and error states in React.
-- [ ] Add automated tests for core API validation and workflows.
+- Add and remove ticker symbols from a MongoDB-backed watchlist.
+- Record simulated buy and sell orders with request and schema validation.
+- Prevent selling more shares than the portfolio holds.
+- Calculate open positions, average cost, and cost basis from the order history.
+- Show success and error feedback in the React interface.
+- Return clear API errors for invalid JSON and oversized request bodies.
 
 ## Stack and architecture
 
@@ -42,31 +42,34 @@ Requirements: Node.js 20.19+ and a local MongoDB instance or MongoDB Atlas conne
 
 ## Testing
 
-- `cd server && npm test` — 3 portfolio calculation tests pass (buy aggregation, partial sale, fully closed position).
+- `cd server && npm test` — 4 portfolio calculation tests pass, including interleaved orders for multiple symbols.
 - `cd client && npm run build` — production build succeeds.
-- The watchlist and order flows still need a manual end-to-end check against a running MongoDB instance before submission.
+- Manually verified watchlist creation, simulated buy and sell, oversell rejection, and HTTP 413 for an oversized JSON request against MongoDB Atlas.
 
 ## Screenshots / demo
 
-Add screenshots or a short demonstration link here after the application is running.
+### App workflow
+
+![TradeLite oversell validation in the browser](docs/screenshots/oversell-validation.png)
+
+### Recorded simulated order
+
+![TradeLite portfolio after a simulated buy](docs/screenshots/simulated-buy.png)
 
 ## Code0 development notes
 
-Record 3–5 activities you actually completed with the required Code0 VS Code extension. For each, note the task, how Code0 helped, what you independently verified, and the outcome. Do not list activity until you have performed and checked it.
+The CodeZero (Code0) VS Code extension was used during development for these activities:
 
-1. **Activity:** _To complete during development._  
-   **Code0 help:** _Record what it contributed._  
-   **Independent verification:** _Record checks you personally performed._  
-   **Outcome:** _Record the final result._
-
-2. **Activity:** _To complete during development._  
-   **Code0 help:** _Record what it contributed._  
-   **Independent verification:** _Record checks you personally performed._  
-   **Outcome:** _Record the final result._
+1. **Trace the simulated order flow.** CodeZero followed the React form through the Vite proxy, Express validation, Mongoose schema, and MongoDB. **Verified:** checked the referenced code and exercised a buy, a sell, and an oversell in the running app. **Outcome:** confirmed the main order path and the insufficient-holdings check.
+2. **Add portfolio calculation coverage.** CodeZero added a test for interleaved orders across two symbols. **Verified:** reviewed the expected per-symbol quantities and cost bases; all 4 server tests passed. **Outcome:** the test suite now covers multi-symbol interleaving as well as buys, partial sells, and full closes.
+3. **Review API validation and error handling.** CodeZero identified input, concurrency, and error-response gaps. **Verified:** checked its findings against the route and middleware code, then exercised oversell rejection. **Outcome:** selected the oversized-body response fix for this demo; documented other findings as scope limitations.
+4. **Return HTTP 413 for oversized requests.** CodeZero added a 413 branch to the Express error handler. **Verified:** sent a 21 KB JSON body with PowerShell `curl.exe` and received HTTP 413 with `Request body too large.` **Outcome:** oversized payloads no longer fall through to the generic 500 response.
+5. **Distinguish success and error notifications.** CodeZero added message-type state in React and a red error style in CSS. **Verified:** confirmed a successful action stays green, an oversell error displays red, and `npm run build` succeeds. **Outcome:** API failures are visually distinct from successful actions.
 
 ## Known limitations
 
 - Educational simulation only; no brokerage integration or live price feed. Prices are entered by the user.
 - Authentication and multi-user isolation are not included; this assessment build is a single shared local/demo portfolio.
-- End-to-end API/database workflows have not yet been verified in an environment with MongoDB.
+- Concurrent sell requests are not transactionally serialized; the app is intended for a single-user educational demo.
+- Ticker syntax is validated, but symbols are not checked against a market-data provider.
 
