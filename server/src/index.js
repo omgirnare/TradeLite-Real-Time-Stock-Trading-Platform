@@ -12,6 +12,7 @@ app.use((req, res) => res.status(404).json({ error: `Route not found: ${req.meth
 app.use((error, _req, res, _next) => {
   console.error(error);
   if (error instanceof SyntaxError && error.status === 400 && 'body' in error) return res.status(400).json({ error: 'Request body must contain valid JSON.' });
+  if (error.status === 413) return res.status(413).json({ error: 'Request body too large.' });
   if (error.name === 'ValidationError') return res.status(400).json({ error: 'Request validation failed.' });
   res.status(500).json({ error: 'Unexpected server error.' });
 });
